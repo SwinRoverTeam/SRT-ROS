@@ -2,7 +2,7 @@
 //  ROS2 code for the Flightstick
 // --------------------------------------------------------------------------------------------------------------------------
 //  Author: Disha Anchan
-//  Last Updated: 16/03/2026
+//  Last Updated: 10/12/2026
 //  Description: This code contains the development for ROS2 node "Joystick", which converts the values received from the Flightstick 
 //               (via the "Joy" node) to the respective value for the Arm and Excavation Fork payload of the Rover
 //  --------------------------------------------------------------------------------------------------------------------------
@@ -23,6 +23,7 @@ JoystickNode::JoystickNode() : Node("Joystick")
   //        Note: Gripper has not been made for the 2026 season; may be implement in future seasons.
   //
   //    - Excavation_Fork = a Float64 value that controls the lifts or lowers the excavation fork
+  //    - Excavation_Tilt = a Float64 value that controls the tilt of the bucket (Used for ensuring the regolith is contained in the bucket)
   //  --------------------------------------------------------------------------------------------------------------------------
 
   // Following publishers have been created to control the Arm and Excavation Fork payload
@@ -35,6 +36,9 @@ JoystickNode::JoystickNode() : Node("Joystick")
   ExcavForkPub =
       create_publisher<std_msgs::msg::Float64>("Excavation_Fork", 10);            // Publisher for controlling the Excavation_Fork (lifting and lowering )
 
+  ExcavTiltPub =
+      create_publisher<std_msgs::msg::Float64>("Excavation_Tilt", 10);            // Publisher for controlling the Excavation_Tilt (Tilting of the bucket)
+
 
   // Callback function for when a value from the Joy node has been received
   auto motor_callback =
@@ -44,10 +48,11 @@ JoystickNode::JoystickNode() : Node("Joystick")
     auto fork_msg = std_msgs::msg::Float64();                                   
     auto gripper_msg = std_msgs::msg::Float64MultiArray();                        
     auto arm_msg = std_msgs::msg::Float64MultiArray();
+    auto tilt_msg = std_msgs::msg::Float64();
 
     // Publishing values under the topic "Arm_Gripper"
     slider_val = msg->axes[2];                                            // The Slider on the Flight Stick; Used for opening and closing the arm
-    gripper_val = ScalingAlgorithm(slider_val, 0, 1, -1, 1);       // Scaling the value from a range between 0-1 to (-1) - 1
+    gripper_val = ScalingAlgorithm(slider_val, 0, 1, -1, 1);              // Scaling the value from a range between 0-1 to (-1) - 1
     gripper_msg.data = {gripper_val, gripper_val};              
     //ArmGripperPub->publish(gripper_msg);
 
@@ -149,7 +154,7 @@ JoystickNode::JoystickNode() : Node("Joystick")
         while (baseValSent != true)
         {
 
-          ExcavForkPub->publish(fork_msg);                        
+          ExcavForkPub->publish(fork_msg);                                             
           ArmJointsPub->publish(arm_msg);                         
           baseValSent = true;                                     
         }
@@ -161,6 +166,11 @@ JoystickNode::JoystickNode() : Node("Joystick")
 
       double shoulder_val = msg->axes[1];                         //  axes[1] = Y direction of the Flight stick (Forward-Backward movement);
       arm_msg.data = {0.0, shoulder_val, 0.0, 0.0, 0.0};          //  all other elements remain 0 to prevent other joints from moving
+      
+      // Excavation fork
+      double tilt_val = msg->axes[1];                             // axes[1] = Y direction of the Flight stick (Forward-Backward movement);
+      tilt_msg.data = tilt_val;
+
 
       if (SendValBtn == 1)                                        // Only when the red trigger has been pressed
       {
@@ -169,6 +179,7 @@ JoystickNode::JoystickNode() : Node("Joystick")
         {
 
           ArmJointsPub->publish(arm_msg);
+          ExcavTiltPub->publish(tilt_msg);                        // publish to "Exacavation_Lift"
           shouldValSent = true;
         }
       }

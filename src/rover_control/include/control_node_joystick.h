@@ -42,6 +42,7 @@ private:
     rclcpp::Publisher<std_msgs::msg::Float64MultiArray>::SharedPtr ArmJointsPub;
     rclcpp::Publisher<std_msgs::msg::Float64MultiArray>::SharedPtr ArmGripperPub;
     rclcpp::Publisher<std_msgs::msg::Float64>::SharedPtr ExcavForkPub;
+    rclcpp::Publisher<std_msgs::msg::Float64>::SharedPtr ExcavTiltPub;
 
 public:
     JoystickNode();
